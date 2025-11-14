@@ -4,6 +4,9 @@ import { ProblemManager } from './problemManager';
 import { LeetCodeWebviewProvider } from './webviewProvider';
 import { LanguageDetector } from './languageDetector';
 
+// Global references for cleanup during deactivation
+let webviewProvider: LeetCodeWebviewProvider | undefined;
+
 /**
  * Extension activation function
  * Called when the extension is activated
@@ -44,7 +47,7 @@ export function activate(context: vscode.ExtensionContext) {
     
     // Register webview view provider with activity bar
     // Requirement: 1.1, 3.4, 3.5
-    const webviewProvider = new LeetCodeWebviewProvider(
+    webviewProvider = new LeetCodeWebviewProvider(
         context.extensionUri,
         problemManager,
         languageDetector,
@@ -88,7 +91,7 @@ export function activate(context: vscode.ExtensionContext) {
                 matchOnDetail: true
             });
             
-            if (selected) {
+            if (selected && webviewProvider) {
                 webviewProvider.loadProblem(selected.problem.id);
                 // Focus on the webview
                 vscode.commands.executeCommand('leetcodeLocal.problemView.focus');
@@ -120,9 +123,30 @@ function getDifficultyIcon(difficulty: string): string {
 /**
  * Extension deactivation function
  * Called when the extension is deactivated
+ * Requirement: 5.5
  */
 export function deactivate() {
-    console.log('LeetCode Local extension is now deactivated');
-    // TODO: Clean up temporary files
-    // TODO: Dispose of subscriptions
+    console.log('LeetCode Local extension is now deactivating');
+    
+    // Clean up temporary files created by CodeRunner
+    // The CodeRunner instances are created within the webviewProvider
+    // and will be cleaned up when the webview is disposed
+    if (webviewProvider) {
+        try {
+            // Trigger cleanup of any CodeRunner instances
+            webviewProvider.cleanup();
+            console.log('Cleaned up webview provider resources');
+        } catch (error) {
+            console.error('Error during webview provider cleanup:', error);
+        }
+    }
+    
+    // Note: VS Code automatically disposes of all subscriptions registered
+    // in context.subscriptions, so we don't need to manually dispose them here.
+    // This includes:
+    // - Registered commands
+    // - Webview view providers
+    // - Event listeners
+    
+    console.log('LeetCode Local extension deactivation complete');
 }

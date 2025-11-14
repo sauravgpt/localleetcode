@@ -463,12 +463,12 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
     }
 
     /**
-     * Show the problem list (will be implemented with Command Handler)
+     * Show the problem list using the search command
+     * Requirements: 8.5, 11.1
      */
     private _showProblemList(): void {
-        // TODO: This will be implemented in task 8 (Command Handler)
-        console.log('Show problem list requested');
-        vscode.window.showInformationMessage('Problem list will be implemented in task 8');
+        // Trigger the search problem command
+        vscode.commands.executeCommand('leetcodeLocal.searchProblem');
     }
 
     /**
@@ -615,6 +615,32 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
                 return problem.templates.cpp;
             default:
                 return problem.templates.python;
+        }
+    }
+
+    /**
+     * Cleanup resources when extension is deactivated
+     * Requirement: 5.5
+     */
+    public cleanup(): void {
+        console.log('Cleaning up webview provider resources');
+        
+        // Clean up temporary files created by CodeRunner
+        if (this._codeRunner) {
+            try {
+                this._codeRunner.cleanup();
+                console.log('CodeRunner cleanup complete');
+            } catch (error) {
+                console.error('Error during CodeRunner cleanup:', error);
+            }
+        }
+        
+        // Save current state before cleanup
+        try {
+            this._persistState();
+            console.log('State persisted before cleanup');
+        } catch (error) {
+            console.error('Error persisting state during cleanup:', error);
         }
     }
 

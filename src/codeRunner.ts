@@ -641,8 +641,8 @@ except Exception as e:
     private async executeJava(
         code: string,
         testCase: TestCase,
-        problemId: string,
-        testIndex: number,
+        _problemId: string,
+        _testIndex: number,
         signature: {methodName: string; returnType: string; parameters: Array<{name: string; type: string}>}
     ): Promise<TestResult> {
         const tempFiles: string[] = [];
@@ -650,8 +650,8 @@ except Exception as e:
         try {
             // Create wrapper class that runs the solution
             const wrapperCode = this.createJavaWrapper(code, testCase, signature);
-            const className = `Solution_${problemId}_${testIndex}`;
-            const javaFile = `${className}.java`;
+            const className = 'Wrapper';
+            const javaFile = `${className}.java`;  // Must match the public class name
             const javaPath = this.createTempFile(javaFile, wrapperCode);
             tempFiles.push(javaPath);
 
@@ -674,9 +674,11 @@ except Exception as e:
                 };
             }
 
-            // Add compiled class file to cleanup
-            const classFile = path.join(this.tempDir, `${className}.class`);
-            tempFiles.push(classFile);
+            // Add compiled class files to cleanup
+            const wrapperClassFile = path.join(this.tempDir, `${className}.class`);
+            const solutionClassFile = path.join(this.tempDir, 'Solution.class');
+            tempFiles.push(wrapperClassFile);
+            tempFiles.push(solutionClassFile);
 
             // Execute Java code
             const result = await this.spawnProcess('java', ['-cp', this.tempDir, className], {
@@ -745,66 +747,111 @@ except Exception as e:
 
     /**
      * Creates a Java wrapper class that runs the user's solution
-     * Uses Gson for JSON parsing and the extracted signature for method calling
+     * Uses simple JSON parsing without external dependencies
      */
     private createJavaWrapper(
         code: string,
         testCase: TestCase,
         signature: {methodName: string; returnType: string; parameters: Array<{name: string; type: string}>}
     ): string {
-        const inputJson = JSON.stringify(testCase.input).replace(/\\/g, '\\\\').replace(/"/g, '\\"');
-        const className = `Solution_${Date.now()}`;
+        const input = testCase.input as any;
         
-        // Generate parameter parsing code
-        const paramParsing = signature.parameters.map((param) => {
+        // Generate parameter declarations and parsing based on actual input
+        const paramDeclarations: string[] = [];
+        const paramNames: string[] = [];
+        
+        console.log('[Java] Creating wrapper with signature:', signature);
+        console.log('[Java] Test case input:', input);
+        
+        for (const param of signature.parameters) {
             const inputKey = param.name;
-            if (param.type === 'int[]') {
-                return `int[] ${param.name} = gson.fromJson(inputData.get("${inputKey}"), int[].class);`;
-            } else if (param.type === 'String[]') {
-                return `String[] ${param.name} = gson.fromJson(inputData.get("${inputKey}"), String[].class);`;
-            } else if (param.type.includes('List<String>')) {
-                return `List<String> ${param.name} = gson.fromJson(inputData.get("${inputKey}"), new com.google.gson.reflect.TypeToken<List<String>>(){}.getType());`;
-            } else if (param.type.includes('List<Integer>')) {
-                return `List<Integer> ${param.name} = gson.fromJson(inputData.get("${inputKey}"), new com.google.gson.reflect.TypeToken<List<Integer>>(){}.getType());`;
-            } else if (param.type === 'String') {
-                return `String ${param.name} = inputData.get("${inputKey}").getAsString();`;
-            } else if (param.type === 'int') {
-                return `int ${param.name} = inputData.get("${inputKey}").getAsInt();`;
-            } else if (param.type === 'boolean') {
-                return `boolean ${param.name} = inputData.get("${inputKey}").getAsBoolean();`;
-            } else {
-                return `// Unknown type: ${param.type} ${param.name}`;
+            const value = input[inputKey];
+            paramNames.push(param.name);
+            
+            console.log(`[Java] Processing param: ${param.name}, type: ${param.type}, value:`, value);
+            
+            if (value === undefined) {
+                console.error(`[Java] ERROR: No value found for parameter "${param.name}" in input:`, input);
+                paramDeclarations.push(`// ERROR: No value for ${param.name}`);
+                continue;
             }
-        }).join('\n            ');
+            
+            if (param.type === 'int[]') {
+                const arrayStr = JSON.stringify(value).replace(/[\[\]]/g, '').replace(/,/g, ', ');
+                paramDeclarations.push(`int[] ${param.name} = {${arrayStr}};`);
+            } else if (param.type === 'String[]') {
+                const arrayStr = (value as string[]).map(s => `"${s}"`).join(', ');
+                paramDeclarations.push(`String[] ${param.name} = {${arrayStr}};`);
+            } else if (param.type.includes('List<String>')) {
+                const arrayStr = (value as string[]).map(s => `"${s}"`).join(', ');
+                paramDeclarations.push(`List<String> ${param.name} = Arrays.asList(${arrayStr});`);
+            } else if (param.type.includes('List<Integer>')) {
+                const arrayStr = (value as number[]).join(', ');
+                paramDeclarations.push(`List<Integer> ${param.name} = Arrays.asList(${arrayStr});`);
+            } else if (param.type === 'String') {
+                paramDeclarations.push(`String ${param.name} = "${value}";`);
+            } else if (param.type === 'int') {
+                paramDeclarations.push(`int ${param.name} = ${value};`);
+            } else if (param.type === 'boolean') {
+                paramDeclarations.push(`boolean ${param.name} = ${value};`);
+            } else {
+                paramDeclarations.push(`// Unknown type: ${param.type} ${param.name}`);
+            }
+        }
 
-        // Generate method call
-        const paramNames = signature.parameters.map(p => p.name).join(', ');
+        // Generate output serialization based on return type
+        let outputCode = '';
+        if (signature.returnType === 'int[]') {
+            outputCode = `System.out.println(Arrays.toString(result).replace(" ", ""));`;
+        } else if (signature.returnType === 'String[]') {
+            outputCode = `System.out.print("[");
+            for (int i = 0; i < result.length; i++) {
+                if (i > 0) System.out.print(",");
+                System.out.print("\\"" + result[i] + "\\"");
+            }
+            System.out.println("]");`;
+        } else if (signature.returnType.includes('List<String>')) {
+            outputCode = `System.out.print("[");
+            for (int i = 0; i < result.size(); i++) {
+                if (i > 0) System.out.print(",");
+                System.out.print("\\"" + result.get(i) + "\\"");
+            }
+            System.out.println("]");`;
+        } else if (signature.returnType.includes('List<Integer>')) {
+            outputCode = `System.out.print("[");
+            for (int i = 0; i < result.size(); i++) {
+                if (i > 0) System.out.print(",");
+                System.out.print(result.get(i));
+            }
+            System.out.println("]");`;
+        } else if (signature.returnType === 'int') {
+            outputCode = `System.out.println(result);`;
+        } else if (signature.returnType === 'boolean') {
+            outputCode = `System.out.println(result);`;
+        } else if (signature.returnType === 'String') {
+            outputCode = `System.out.println("\\"" + result + "\\"");`;
+        } else {
+            outputCode = `System.out.println("null");`;
+        }
         
         return `
 import java.util.*;
-import com.google.gson.*;
 
 ${code}
 
-public class ${className} {
+public class Wrapper {
     public static void main(String[] args) {
         try {
             Solution solution = new Solution();
-            Gson gson = new Gson();
-            
-            // Parse input JSON
-            String inputJson = "${inputJson}";
-            JsonObject inputData = gson.fromJson(inputJson, JsonObject.class);
             
             // Parse parameters
-            ${paramParsing}
+            ${paramDeclarations.join('\n            ')}
             
             // Call method
-            ${signature.returnType} result = solution.${signature.methodName}(${paramNames});
+            ${signature.returnType} result = solution.${signature.methodName}(${paramNames.join(', ')});
             
-            // Output result as JSON
-            String resultJson = gson.toJson(result);
-            System.out.println(resultJson);
+            // Output result
+            ${outputCode}
             
         } catch (Exception e) {
             System.err.println("ERROR: " + e.getClass().getSimpleName() + ": " + e.getMessage());
