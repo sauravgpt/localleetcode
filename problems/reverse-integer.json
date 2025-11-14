@@ -1,0 +1,50 @@
+{
+  "id": "reverse-integer",
+  "title": "Reverse Integer",
+  "difficulty": "Medium",
+  "description": "Given a signed 32-bit integer x, return x with its digits reversed. If reversing x causes the value to go outside the signed 32-bit integer range [-2³¹, 2³¹ - 1], then return 0.\n\nAssume the environment does not allow you to store 64-bit integers (signed or unsigned).",
+  "examples": [
+    {
+      "input": "x = 123",
+      "output": "321"
+    },
+    {
+      "input": "x = -123",
+      "output": "-321"
+    },
+    {
+      "input": "x = 120",
+      "output": "21"
+    }
+  ],
+  "constraints": [
+    "-2³¹ <= x <= 2³¹ - 1"
+  ],
+  "testCases": [
+    {
+      "input": { "x": 123 },
+      "expectedOutput": 321
+    },
+    {
+      "input": { "x": -123 },
+      "expectedOutput": -321
+    },
+    {
+      "input": { "x": 120 },
+      "expectedOutput": 21
+    },
+    {
+      "input": { "x": 0 },
+      "expectedOutput": 0
+    },
+    {
+      "input": { "x": 1534236469 },
+      "expectedOutput": 0
+    }
+  ],
+  "templates": {
+    "python": "class Solution:\n    def reverse(self, x: int) -> int:\n        # Write your code here\n        pass",
+    "java": "class Solution {\n    public int reverse(int x) {\n        // Write your code here\n        return 0;\n    }\n}",
+    "cpp": "class Solution {\npublic:\n    int reverse(int x) {\n        // Write your code here\n        return 0;\n    }\n};"
+  }
+}

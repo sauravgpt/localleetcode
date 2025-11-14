@@ -1,6 +1,8 @@
 import * as vscode from 'vscode';
 import { ProblemManager } from './problemManager';
-import { Problem, Language, WebviewMessage } from './types';
+import { LanguageDetector } from './languageDetector';
+import { CodeRunner } from './codeRunner';
+import { Problem, Language, WebviewMessage, ExecutionRequest } from './types';
 
 /**
  * Webview View Provider for LeetCode Local Extension
@@ -14,15 +16,30 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
     private _currentProblem?: Problem;
     private _currentLanguage: Language = Language.Python;
     private _codeCache: Map<string, Map<Language, string>> = new Map(); // problemId -> language -> code
+    private _context: vscode.ExtensionContext;
+    private _codeRunner: CodeRunner;
+
+    // State keys for persistence
+    // Requirements: 3.4, 3.5
+    private static readonly STATE_CURRENT_PROBLEM_ID = 'leetcodeLocal.currentProblemId';
+    private static readonly STATE_CURRENT_LANGUAGE = 'leetcodeLocal.currentLanguage';
+    private static readonly STATE_CODE_CACHE = 'leetcodeLocal.codeCache';
 
     constructor(
         private readonly _extensionUri: vscode.Uri,
-        private readonly _problemManager: ProblemManager
-    ) {}
+        private readonly _problemManager: ProblemManager,
+        private readonly _languageDetector: LanguageDetector,
+        context: vscode.ExtensionContext
+    ) {
+        this._context = context;
+        this._codeRunner = new CodeRunner({ maxMemoryMB: 256, maxTimeSeconds: 5 });
+        this._restoreState();
+    }
 
     /**
      * Resolves the webview view
      * Called when the view is first opened
+     * Requirements: 3.4, 3.5
      */
     public resolveWebviewView(
         webviewView: vscode.WebviewView,
@@ -48,6 +65,12 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
                 this._handleMessage(message);
             }
         );
+
+        // Restore the last viewed problem if available
+        // Requirements: 3.4, 3.5
+        if (this._currentProblem) {
+            this._handleLoadProblem(this._currentProblem.id);
+        }
     }
 
     /**
@@ -55,8 +78,17 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
      * Requirements: 3.2, 4.1
      */
     public sendMessage(message: any): void {
+        console.log('[WebviewProvider] sendMessage called:', {
+            hasView: !!this._view,
+            messageType: message.type,
+            message
+        });
+        
         if (this._view) {
             this._view.webview.postMessage(message);
+            console.log('[WebviewProvider] Message posted to webview');
+        } else {
+            console.warn('[WebviewProvider] No view available to send message');
         }
     }
 
@@ -82,18 +114,18 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
 
     /**
      * Handle messages received from the webview
-     * Requirements: 3.2, 4.1, 8.5
+     * Requirements: 3.2, 4.1, 8.5, 3.4, 3.5
      */
-    private _handleMessage(message: WebviewMessage): void {
+    private async _handleMessage(message: WebviewMessage): Promise<void> {
         switch (message.command) {
             case 'loadProblem':
                 this._handleLoadProblem(message.data?.problemId);
                 break;
             case 'runCode':
-                this._handleRunCode(message.data);
+                await this._handleRunCode(message.data);
                 break;
             case 'submitCode':
-                this._handleSubmitCode(message.data);
+                await this._handleSubmitCode(message.data);
                 break;
             case 'resetCode':
                 this._handleResetCode(message.data);
@@ -104,6 +136,9 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
             case 'navigateProblem':
                 this._handleNavigateProblem(message.data?.direction);
                 break;
+            case 'saveCode':
+                this._handleSaveCode(message.data);
+                break;
             default:
                 console.warn('Unknown command:', message.command);
         }
@@ -112,7 +147,7 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
     /**
      * Handle loadProblem command
      * Loads a problem from the Problem Manager and sends it to the webview
-     * Requirements: 8.5
+     * Requirements: 8.5, 3.4, 3.5
      */
     private _handleLoadProblem(problemId: string): void {
         if (!problemId) {
@@ -137,6 +172,10 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
         const cachedCode = this._getCachedCode(problem.id, this._currentLanguage);
         const code = cachedCode || this._getTemplateForLanguage(problem, this._currentLanguage);
 
+        // Persist state after loading problem
+        // Requirements: 3.4, 3.5
+        this._persistState();
+
         // Send problem data to webview
         this.sendMessage({
             type: 'loadProblem',
@@ -150,36 +189,115 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
 
     /**
      * Handle runCode command
-     * Executes the user's code (will be implemented with Code Runner integration)
-     * Requirements: 4.1
+     * Executes the user's code using Code Runner
+     * Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6, 6.5, 7.1, 7.2
      */
-    private _handleRunCode(data: any): void {
+    private async _handleRunCode(data: any): Promise<void> {
+        console.log('[WebviewProvider] _handleRunCode called with data:', data);
+        
         if (!this._currentProblem) {
+            console.error('[WebviewProvider] No problem loaded');
             vscode.window.showErrorMessage('No problem loaded');
             return;
         }
 
         const { code, language } = data;
+        console.log('[WebviewProvider] Extracted code and language:', {
+            hasCode: !!code,
+            codeLength: code?.length,
+            language
+        });
+
         if (!code || !language) {
+            console.error('[WebviewProvider] Invalid code execution request');
             vscode.window.showErrorMessage('Invalid code execution request');
+            return;
+        }
+
+        // Check if language runtime is installed before running code
+        // Requirements: 6.5, 7.1, 7.2
+        const languageEnum = language as Language;
+        if (this._languageDetector.isDetectionComplete() && !this._languageDetector.isInstalled(languageEnum)) {
+            this._languageDetector.notifyMissingRuntime(languageEnum, this._extensionUri);
             return;
         }
 
         // Save the current code
         this._cacheCode(this._currentProblem.id, language, code);
 
-        // TODO: This will be implemented in task 7.4 (Wire up Code Runner integration)
-        console.log('Run code requested:', {
-            problemId: this._currentProblem.id,
-            language,
-            codeLength: code.length
-        });
+        // Show progress notification
+        await vscode.window.withProgress({
+            location: vscode.ProgressLocation.Notification,
+            title: 'Running code...',
+            cancellable: false
+        }, async (_progress) => {
+            try {
+                // Create execution request
+                // Requirements: 4.2
+                const request: ExecutionRequest = {
+                    language: languageEnum,
+                    code: code,
+                    testCases: this._currentProblem!.testCases,
+                    problemId: this._currentProblem!.id
+                };
 
-        // For now, send a placeholder response
-        this.sendMessage({
-            type: 'executionResult',
-            result: {
-                message: 'Code execution will be implemented in task 7.4'
+                console.log('[WebviewProvider] Created execution request:', {
+                    problemId: request.problemId,
+                    language: request.language,
+                    testCaseCount: request.testCases.length,
+                    testCases: request.testCases
+                });
+
+                // Execute code using Code Runner
+                // Requirements: 4.2, 4.3, 4.4, 4.5
+                console.log('[WebviewProvider] Calling codeRunner.execute...');
+                const result = await this._codeRunner.execute(request);
+
+                console.log('[WebviewProvider] Execution completed:', {
+                    totalPassed: result.totalPassed,
+                    totalFailed: result.totalFailed,
+                    overallStatus: result.overallStatus,
+                    testResults: result.testResults
+                });
+
+                // Send execution results back to webview
+                // Requirements: 4.3, 4.4, 4.5, 4.6
+                console.log('[WebviewProvider] Sending executionResult message to webview');
+                this.sendMessage({
+                    type: 'executionResult',
+                    result: result
+                });
+
+                // Show summary notification
+                if (result.overallStatus === 'passed') {
+                    vscode.window.showInformationMessage(
+                        `✓ All ${result.totalPassed} test cases passed!`
+                    );
+                } else {
+                    vscode.window.showWarningMessage(
+                        `${result.totalPassed}/${result.totalPassed + result.totalFailed} test cases passed`
+                    );
+                }
+
+            } catch (error) {
+                // Handle execution errors
+                // Requirements: 4.6
+                const errorMessage = error instanceof Error ? error.message : 'Unknown error occurred';
+                console.error('Code execution error:', error);
+
+                // Send error result to webview
+                this.sendMessage({
+                    type: 'executionResult',
+                    result: {
+                        testResults: [],
+                        totalPassed: 0,
+                        totalFailed: this._currentProblem!.testCases.length,
+                        overallStatus: 'error',
+                        error: errorMessage
+                    }
+                });
+
+                vscode.window.showErrorMessage(`Code execution failed: ${errorMessage}`);
             }
         });
     }
@@ -187,11 +305,11 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
     /**
      * Handle submitCode command
      * Submits the user's code (same as run for now)
-     * Requirements: 4.1
+     * Requirements: 4.1, 4.2, 4.3, 4.4, 4.5, 4.6
      */
-    private _handleSubmitCode(data: any): void {
+    private async _handleSubmitCode(data: any): Promise<void> {
         // For this extension, submit is the same as run
-        this._handleRunCode(data);
+        await this._handleRunCode(data);
     }
 
     /**
@@ -229,7 +347,7 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
     /**
      * Handle changeLanguage command
      * Switches the programming language and loads appropriate template/cached code
-     * Requirements: 3.2
+     * Requirements: 3.2, 6.5, 7.1, 7.2, 3.4, 3.5
      */
     private _handleChangeLanguage(language: string): void {
         if (!this._currentProblem) {
@@ -245,10 +363,21 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
             return;
         }
 
+        // Check if language runtime is installed
+        // Requirements: 6.5, 7.1, 7.2
+        if (this._languageDetector.isDetectionComplete() && !this._languageDetector.isInstalled(newLanguage)) {
+            this._languageDetector.notifyMissingRuntime(newLanguage, this._extensionUri);
+            // Still allow language change even if runtime is not installed
+        }
+
         // Save current code before switching
         this._saveCurrentCode();
 
         this._currentLanguage = newLanguage;
+
+        // Persist state after language change
+        // Requirements: 3.4, 3.5
+        this._persistState();
 
         // Get cached code or template for new language
         const cachedCode = this._getCachedCode(this._currentProblem.id, newLanguage);
@@ -343,6 +472,18 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
     }
 
     /**
+     * Handle saveCode command from webview
+     * Requirements: 3.4, 3.5
+     */
+    private _handleSaveCode(data: any): void {
+        if (!data || !data.problemId || !data.language || data.code === undefined) {
+            return;
+        }
+
+        this._cacheCode(data.problemId, data.language as Language, data.code);
+    }
+
+    /**
      * Save the current code to cache
      */
     private _saveCurrentCode(): void {
@@ -352,12 +493,16 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
 
     /**
      * Cache code for a specific problem and language
+     * Requirements: 3.4, 3.5
      */
     private _cacheCode(problemId: string, language: Language, code: string): void {
         if (!this._codeCache.has(problemId)) {
             this._codeCache.set(problemId, new Map());
         }
         this._codeCache.get(problemId)!.set(language, code);
+        
+        // Persist to workspace state
+        this._persistState();
     }
 
     /**
@@ -365,6 +510,96 @@ export class LeetCodeWebviewProvider implements vscode.WebviewViewProvider {
      */
     private _getCachedCode(problemId: string, language: Language): string | undefined {
         return this._codeCache.get(problemId)?.get(language);
+    }
+
+    /**
+     * Restore state from workspace storage
+     * Requirements: 3.4, 3.5
+     */
+    private _restoreState(): void {
+        // Restore current problem ID
+        const savedProblemId = this._context.workspaceState.get<string>(
+            LeetCodeWebviewProvider.STATE_CURRENT_PROBLEM_ID
+        );
+        
+        if (savedProblemId) {
+            const problem = this._problemManager.getProblem(savedProblemId);
+            if (problem) {
+                this._currentProblem = problem;
+            }
+        }
+
+        // Restore current language
+        const savedLanguage = this._context.workspaceState.get<Language>(
+            LeetCodeWebviewProvider.STATE_CURRENT_LANGUAGE
+        );
+        
+        if (savedLanguage) {
+            this._currentLanguage = savedLanguage;
+        }
+
+        // Restore code cache
+        const savedCodeCache = this._context.workspaceState.get<any>(
+            LeetCodeWebviewProvider.STATE_CODE_CACHE
+        );
+        
+        if (savedCodeCache) {
+            // Convert the saved object back to Map structure
+            this._codeCache = new Map();
+            for (const [problemId, languageMap] of Object.entries(savedCodeCache)) {
+                const langMap = new Map<Language, string>();
+                for (const [lang, code] of Object.entries(languageMap as any)) {
+                    langMap.set(lang as Language, code as string);
+                }
+                this._codeCache.set(problemId, langMap);
+            }
+        }
+
+        console.log('State restored:', {
+            problemId: savedProblemId,
+            language: savedLanguage,
+            cachedProblems: this._codeCache.size
+        });
+    }
+
+    /**
+     * Persist state to workspace storage
+     * Requirements: 3.4, 3.5
+     */
+    private _persistState(): void {
+        // Save current problem ID
+        if (this._currentProblem) {
+            this._context.workspaceState.update(
+                LeetCodeWebviewProvider.STATE_CURRENT_PROBLEM_ID,
+                this._currentProblem.id
+            );
+        }
+
+        // Save current language
+        this._context.workspaceState.update(
+            LeetCodeWebviewProvider.STATE_CURRENT_LANGUAGE,
+            this._currentLanguage
+        );
+
+        // Save code cache (convert Map to plain object for JSON serialization)
+        const codeCacheObj: any = {};
+        for (const [problemId, languageMap] of this._codeCache.entries()) {
+            codeCacheObj[problemId] = {};
+            for (const [lang, code] of languageMap.entries()) {
+                codeCacheObj[problemId][lang] = code;
+            }
+        }
+        
+        this._context.workspaceState.update(
+            LeetCodeWebviewProvider.STATE_CODE_CACHE,
+            codeCacheObj
+        );
+
+        console.log('State persisted:', {
+            problemId: this._currentProblem?.id,
+            language: this._currentLanguage,
+            cachedProblems: this._codeCache.size
+        });
     }
 
     /**

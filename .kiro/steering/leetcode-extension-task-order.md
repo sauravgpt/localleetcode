@@ -77,7 +77,7 @@ The recommended approach follows a **foundation → UI → integration → funct
 
 **Checkpoint**: At this point, you should be able to activate the extension, see the activity bar icon, open the webview, and view problems!
 
-## Phase 4: Core Functionality (Make it work)
+## Phase 4: Core Functionality (Make it work) - DONE
 
 **Execute in this order:**
 

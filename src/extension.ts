@@ -43,10 +43,12 @@ export function activate(context: vscode.ExtensionContext) {
     });
     
     // Register webview view provider with activity bar
-    // Requirement: 1.1
+    // Requirement: 1.1, 3.4, 3.5
     const webviewProvider = new LeetCodeWebviewProvider(
         context.extensionUri,
-        problemManager
+        problemManager,
+        languageDetector,
+        context
     );
     
     context.subscriptions.push(

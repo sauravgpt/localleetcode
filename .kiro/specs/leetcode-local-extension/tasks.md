@@ -37,60 +37,60 @@
     - Add appropriate test cases and templates
     - _Requirements: 8.1, 9.1_
 
-- [ ] 4. Implement Language Detector component
-  - [ ] 4.1 Create runtime detection logic
+- [x] 4. Implement Language Detector component
+  - [x] 4.1 Create runtime detection logic
     - Implement version check commands for Python, Java, C++
     - Parse command output to extract version information
     - Handle detection errors gracefully
     - Cache detection results
     - _Requirements: 6.1, 6.2, 6.3, 6.4_
   
-  - [ ] 4.2 Create setup guide markdown files
+  - [x] 4.2 Create setup guide markdown files
     - Write Python installation guide for Windows, macOS, Linux
     - Write Java installation guide for all platforms
     - Write C++ installation guide for all platforms
     - Include verification steps in each guide
     - _Requirements: 7.3, 7.4, 7.5_
   
-  - [ ] 4.3 Implement setup guide display functionality
+  - [x] 4.3 Implement setup guide display functionality
     - Create method to open markdown files in VS Code editor
     - Add notification system for missing runtimes
     - Wire up "View Setup Guide" button to open appropriate guide
     - _Requirements: 6.5, 7.1, 7.2_
 
-- [ ] 5. Build Code Runner with resource limits
-  - [ ] 5.1 Create base execution infrastructure
+- [x] 5. Build Code Runner with resource limits
+  - [x] 5.1 Create base execution infrastructure
     - Implement ExecutionRequest and ExecutionResult interfaces
     - Create child process spawning logic with timeout
     - Set up temporary file management for code execution
     - _Requirements: 4.2, 5.5_
   
-  - [ ] 5.2 Implement Python executor
+  - [x] 5.2 Implement Python executor
     - Create Python code execution wrapper
     - Handle test case input/output serialization
     - Parse execution results and errors
     - _Requirements: 3.1, 4.2, 4.6_
   
-  - [ ] 5.3 Implement Java executor
+  - [x] 5.3 Implement Java executor
     - Create Java compilation and execution logic
     - Handle classpath and temporary file management
     - Parse compilation errors and runtime output
     - _Requirements: 3.1, 4.2, 4.6_
   
-  - [ ] 5.4 Implement C++ executor
+  - [x] 5.4 Implement C++ executor
     - Create C++ compilation with g++ and execution logic
     - Handle binary output and cleanup
     - Parse compilation errors and runtime output
     - _Requirements: 3.1, 4.2, 4.6_
   
-  - [ ] 5.5 Add resource monitoring and limits
+  - [x] 5.5 Add resource monitoring and limits
     - Implement timeout mechanism (5 seconds)
     - Add memory monitoring for Linux/macOS using /usr/bin/time
     - Add memory monitoring for Windows using PowerShell
     - Detect and report TLE and MLE conditions
     - _Requirements: 5.1, 5.2, 5.3, 5.4_
   
-  - [ ] 5.6 Implement test result aggregation
+  - [x] 5.6 Implement test result aggregation
     - Run code against all test cases
     - Collect pass/fail status, runtime, and memory for each
     - Calculate overall execution result
@@ -147,13 +147,13 @@
     - Add message sending method to communicate with webview
     - _Requirements: 3.2, 4.1, 8.5_
   
-  - [ ] 7.3 Implement state persistence
+  - [x] 7.3 Implement state persistence
     - Save current problem ID to workspace state
     - Persist user code for each problem and language
     - Restore state when webview is recreated
     - _Requirements: 3.4, 3.5_
   
-  - [ ] 7.4 Wire up Code Runner integration
+  - [x] 7.4 Wire up Code Runner integration
     - Connect "Run Code" command to Code Runner
     - Pass execution results back to webview
     - Handle execution errors and display in UI

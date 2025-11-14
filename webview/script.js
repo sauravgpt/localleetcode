@@ -61,20 +61,30 @@
     /**
      * Code editor input handling
      * Tracks user code changes
+     * Requirements: 3.4, 3.5
      */
+    let saveCodeTimeout = null;
     elements.codeEditor.addEventListener('input', (e) => {
         currentCode = e.target.value;
-        // Persist code to extension state
-        vscode.setState({
-            ...vscode.getState(),
-            userCode: {
-                ...vscode.getState()?.userCode,
-                [currentProblem?.id]: {
-                    ...vscode.getState()?.userCode?.[currentProblem?.id],
-                    [currentLanguage]: currentCode
-                }
+        
+        // Debounce code saving to avoid excessive messages
+        if (saveCodeTimeout) {
+            clearTimeout(saveCodeTimeout);
+        }
+        
+        saveCodeTimeout = setTimeout(() => {
+            if (currentProblem) {
+                // Send code to extension for persistence
+                vscode.postMessage({
+                    command: 'saveCode',
+                    data: {
+                        problemId: currentProblem.id,
+                        language: currentLanguage,
+                        code: currentCode
+                    }
+                });
             }
-        });
+        }, 500); // Save after 500ms of no typing
     });
 
     /**

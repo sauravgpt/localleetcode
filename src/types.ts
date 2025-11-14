@@ -119,7 +119,7 @@ export interface ExecutionResult {
  */
 export interface WebviewMessage {
     command: 'loadProblem' | 'runCode' | 'submitCode' | 'resetCode' | 
-             'changeLanguage' | 'navigateProblem';
+             'changeLanguage' | 'navigateProblem' | 'saveCode';
     data?: any;
 }
 
