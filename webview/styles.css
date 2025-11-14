@@ -1,0 +1,688 @@
+/* CSS Variables for VS Code Theme Integration */
+:root {
+    /* VS Code theme colors */
+    --vscode-background: var(--vscode-editor-background, #1e1e1e);
+    --vscode-foreground: var(--vscode-editor-foreground, #d4d4d4);
+    --vscode-border: var(--vscode-panel-border, #3e3e3e);
+    --vscode-hover: var(--vscode-list-hoverBackground, #2a2d2e);
+    --vscode-active: var(--vscode-list-activeSelectionBackground, #094771);
+    
+    /* Difficulty badge colors */
+    --easy-color: #00b8a3;
+    --medium-color: #ffc01e;
+    --hard-color: #ff375f;
+    
+    /* Status colors */
+    --success-color: #4caf50;
+    --error-color: #f44336;
+    --warning-color: #ff9800;
+    --info-color: #2196f3;
+    
+    /* Spacing */
+    --spacing-xs: 4px;
+    --spacing-sm: 8px;
+    --spacing-md: 12px;
+    --spacing-lg: 16px;
+    --spacing-xl: 24px;
+    
+    /* Border radius */
+    --radius-sm: 3px;
+    --radius-md: 6px;
+    
+    /* Transitions */
+    --transition-fast: 150ms ease;
+    --transition-normal: 250ms ease;
+}
+
+/* Reset and Base Styles */
+* {
+    margin: 0;
+    padding: 0;
+    box-sizing: border-box;
+}
+
+body {
+    font-family: var(--vscode-font-family, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif);
+    font-size: var(--vscode-font-size, 13px);
+    color: var(--vscode-foreground);
+    background-color: var(--vscode-background);
+    overflow: hidden;
+    height: 100vh;
+}
+
+/* Container */
+.container {
+    display: flex;
+    flex-direction: column;
+    height: 100vh;
+    width: 100%;
+}
+
+/* Header Section */
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    padding: var(--spacing-lg);
+    border-bottom: 1px solid var(--vscode-border);
+    background-color: var(--vscode-background);
+    flex-shrink: 0;
+}
+
+.header-left {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-md);
+}
+
+.problem-title {
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--vscode-foreground);
+    margin: 0;
+}
+
+/* Difficulty Badge Styling */
+.difficulty-badge {
+    display: inline-block;
+    padding: var(--spacing-xs) var(--spacing-md);
+    border-radius: var(--radius-md);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    transition: transform var(--transition-fast);
+}
+
+.difficulty-badge.easy {
+    background-color: rgba(0, 184, 163, 0.15);
+    color: var(--easy-color);
+    border: 1px solid var(--easy-color);
+}
+
+.difficulty-badge.medium {
+    background-color: rgba(255, 192, 30, 0.15);
+    color: var(--medium-color);
+    border: 1px solid var(--medium-color);
+}
+
+.difficulty-badge.hard {
+    background-color: rgba(255, 55, 95, 0.15);
+    color: var(--hard-color);
+    border: 1px solid var(--hard-color);
+}
+
+/* Navigation Buttons */
+.navigation {
+    display: flex;
+    gap: var(--spacing-sm);
+}
+
+.nav-btn {
+    padding: var(--spacing-sm) var(--spacing-lg);
+    background-color: transparent;
+    color: var(--vscode-foreground);
+    border: 1px solid var(--vscode-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    transition: all var(--transition-fast);
+}
+
+.nav-btn:hover {
+    background-color: var(--vscode-hover);
+    border-color: var(--vscode-foreground);
+}
+
+.nav-btn:active {
+    transform: scale(0.98);
+}
+
+.nav-btn.prev,
+.nav-btn.next {
+    padding: var(--spacing-sm) var(--spacing-md);
+    font-size: 16px;
+}
+
+/* Main Content - Flexbox Split Panel Layout */
+.main-content {
+    display: flex;
+    flex: 1;
+    overflow: hidden;
+    min-height: 0;
+}
+
+/* Left Panel: Problem Description */
+.left-panel {
+    flex: 1;
+    min-width: 300px;
+    max-width: 50%;
+    overflow-y: auto;
+    border-right: 1px solid var(--vscode-border);
+    background-color: var(--vscode-background);
+}
+
+.description-section {
+    padding: var(--spacing-xl);
+}
+
+.description-content {
+    line-height: 1.6;
+    margin-bottom: var(--spacing-xl);
+}
+
+.description-content p {
+    margin-bottom: var(--spacing-md);
+}
+
+.examples-section,
+.constraints-section {
+    margin-top: var(--spacing-xl);
+}
+
+.examples-section h4,
+.constraints-section h4 {
+    font-size: 14px;
+    font-weight: 600;
+    margin-bottom: var(--spacing-md);
+    color: var(--vscode-foreground);
+}
+
+.example-item {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-left: 3px solid var(--info-color);
+    padding: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+    border-radius: var(--radius-sm);
+}
+
+.example-item pre {
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 12px;
+    margin: var(--spacing-sm) 0;
+    white-space: pre-wrap;
+}
+
+.constraints-section ul {
+    list-style: none;
+    padding-left: 0;
+}
+
+.constraints-section li {
+    padding: var(--spacing-xs) 0;
+    padding-left: var(--spacing-lg);
+    position: relative;
+}
+
+.constraints-section li::before {
+    content: "•";
+    position: absolute;
+    left: 0;
+    color: var(--info-color);
+}
+
+/* Right Panel: Code Editor and Results */
+.right-panel {
+    flex: 1;
+    min-width: 300px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+}
+
+/* Code Section */
+.code-section {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    min-height: 0;
+    border-bottom: 1px solid var(--vscode-border);
+}
+
+/* Language Selector */
+.language-selector {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-bottom: 1px solid var(--vscode-border);
+    background-color: var(--vscode-background);
+}
+
+.language-selector label {
+    font-size: 12px;
+    font-weight: 500;
+}
+
+.language-dropdown {
+    padding: var(--spacing-xs) var(--spacing-md);
+    background-color: var(--vscode-background);
+    color: var(--vscode-foreground);
+    border: 1px solid var(--vscode-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    transition: border-color var(--transition-fast);
+}
+
+.language-dropdown:hover {
+    border-color: var(--vscode-foreground);
+}
+
+.language-dropdown:focus {
+    outline: none;
+    border-color: var(--vscode-active);
+}
+
+/* Code Editor - Monospace Font Styling */
+.editor-container {
+    flex: 1;
+    overflow: hidden;
+    position: relative;
+}
+
+.code-editor {
+    width: 100%;
+    height: 100%;
+    padding: var(--spacing-lg);
+    background-color: var(--vscode-background);
+    color: var(--vscode-foreground);
+    border: none;
+    resize: none;
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 13px;
+    line-height: 1.5;
+    tab-size: 4;
+    outline: none;
+}
+
+.code-editor::placeholder {
+    color: rgba(212, 212, 212, 0.4);
+}
+
+/* Action Buttons */
+.action-buttons {
+    display: flex;
+    gap: var(--spacing-sm);
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-top: 1px solid var(--vscode-border);
+    background-color: var(--vscode-background);
+}
+
+.action-btn {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) var(--spacing-lg);
+    border: 1px solid var(--vscode-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all var(--transition-fast);
+}
+
+.action-btn .btn-icon {
+    font-size: 14px;
+}
+
+/* Run Button */
+.run-btn {
+    background-color: var(--success-color);
+    color: white;
+    border-color: var(--success-color);
+}
+
+.run-btn:hover {
+    background-color: #45a049;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(76, 175, 80, 0.3);
+}
+
+/* Submit Button */
+.submit-btn {
+    background-color: var(--info-color);
+    color: white;
+    border-color: var(--info-color);
+}
+
+.submit-btn:hover {
+    background-color: #1976d2;
+    transform: translateY(-1px);
+    box-shadow: 0 2px 8px rgba(33, 150, 243, 0.3);
+}
+
+/* Reset Button */
+.reset-btn {
+    background-color: transparent;
+    color: var(--vscode-foreground);
+}
+
+.reset-btn:hover {
+    background-color: var(--vscode-hover);
+    border-color: var(--vscode-foreground);
+}
+
+.action-btn:active {
+    transform: translateY(0);
+}
+
+.action-btn:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+/* Test Results Section */
+.results-section {
+    flex: 0 0 300px;
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    background-color: var(--vscode-background);
+}
+
+.results-header {
+    padding: var(--spacing-md) var(--spacing-lg);
+    border-bottom: 1px solid var(--vscode-border);
+}
+
+.results-header h3 {
+    font-size: 14px;
+    font-weight: 600;
+    margin: 0;
+}
+
+/* Test Case Tabs Design */
+.test-tabs {
+    display: flex;
+    gap: var(--spacing-xs);
+    padding: var(--spacing-sm) var(--spacing-lg);
+    border-bottom: 1px solid var(--vscode-border);
+    overflow-x: auto;
+    background-color: var(--vscode-background);
+}
+
+.test-tab {
+    padding: var(--spacing-sm) var(--spacing-md);
+    background-color: transparent;
+    color: var(--vscode-foreground);
+    border: 1px solid var(--vscode-border);
+    border-radius: var(--radius-sm);
+    cursor: pointer;
+    font-size: 11px;
+    white-space: nowrap;
+    transition: all var(--transition-fast);
+    position: relative;
+}
+
+.test-tab:hover {
+    background-color: var(--vscode-hover);
+}
+
+.test-tab.active {
+    background-color: var(--vscode-active);
+    border-color: var(--vscode-active);
+}
+
+.test-tab.passed {
+    border-color: var(--success-color);
+}
+
+.test-tab.failed {
+    border-color: var(--error-color);
+}
+
+.test-tab .status-icon {
+    margin-right: var(--spacing-xs);
+}
+
+/* Test Output Display */
+.test-output {
+    flex: 1;
+    overflow-y: auto;
+    padding: var(--spacing-lg);
+}
+
+.output-placeholder {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    height: 100%;
+    color: rgba(212, 212, 212, 0.5);
+    font-size: 12px;
+}
+
+.test-result {
+    margin-bottom: var(--spacing-lg);
+}
+
+.result-status {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-sm);
+    margin-bottom: var(--spacing-md);
+    font-weight: 600;
+    font-size: 13px;
+}
+
+.result-status.passed {
+    color: var(--success-color);
+}
+
+.result-status.failed {
+    color: var(--error-color);
+}
+
+.result-status .icon {
+    font-size: 16px;
+}
+
+.result-details {
+    background-color: rgba(255, 255, 255, 0.03);
+    border-radius: var(--radius-sm);
+    padding: var(--spacing-md);
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 12px;
+}
+
+.result-details .detail-row {
+    margin-bottom: var(--spacing-sm);
+}
+
+.result-details .detail-label {
+    color: rgba(212, 212, 212, 0.7);
+    margin-bottom: var(--spacing-xs);
+}
+
+.result-details .detail-value {
+    color: var(--vscode-foreground);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.result-metrics {
+    display: flex;
+    gap: var(--spacing-lg);
+    margin-top: var(--spacing-md);
+    font-size: 11px;
+}
+
+.metric {
+    display: flex;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+.metric-label {
+    color: rgba(212, 212, 212, 0.7);
+}
+
+.metric-value {
+    color: var(--vscode-foreground);
+    font-weight: 600;
+}
+
+/* Error Display */
+.error-message {
+    background-color: rgba(244, 67, 54, 0.1);
+    border-left: 3px solid var(--error-color);
+    padding: var(--spacing-md);
+    border-radius: var(--radius-sm);
+    margin-top: var(--spacing-md);
+}
+
+.error-message pre {
+    font-family: 'Consolas', 'Monaco', 'Courier New', monospace;
+    font-size: 11px;
+    color: var(--error-color);
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+.error-message strong {
+    display: block;
+    margin-bottom: var(--spacing-xs);
+    color: var(--error-color);
+}
+
+/* Info Message Display */
+.info-message {
+    background-color: rgba(33, 150, 243, 0.1);
+    border-left: 3px solid var(--info-color);
+    padding: var(--spacing-md);
+    border-radius: var(--radius-sm);
+    margin-top: var(--spacing-md);
+}
+
+.info-message p {
+    font-size: 12px;
+    color: var(--info-color);
+    margin: 0;
+}
+
+/* Additional test tab status classes */
+.test-tab.error {
+    border-color: var(--error-color);
+}
+
+.test-tab.tle,
+.test-tab.mle {
+    border-color: var(--warning-color);
+}
+
+/* Result details pre formatting */
+.result-details pre {
+    margin: 0;
+    white-space: pre-wrap;
+    word-break: break-word;
+}
+
+/* Scrollbar Styling */
+::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+}
+
+::-webkit-scrollbar-track {
+    background: var(--vscode-background);
+}
+
+::-webkit-scrollbar-thumb {
+    background: rgba(212, 212, 212, 0.2);
+    border-radius: 5px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+    background: rgba(212, 212, 212, 0.3);
+}
+
+/* Responsive Layout */
+@media (max-width: 1024px) {
+    .main-content {
+        flex-direction: column;
+    }
+    
+    .left-panel {
+        max-width: 100%;
+        border-right: none;
+        border-bottom: 1px solid var(--vscode-border);
+        flex: 0 0 40%;
+    }
+    
+    .right-panel {
+        flex: 1;
+    }
+}
+
+@media (max-width: 768px) {
+    .header {
+        flex-direction: column;
+        gap: var(--spacing-md);
+        align-items: flex-start;
+    }
+    
+    .navigation {
+        width: 100%;
+        justify-content: space-between;
+    }
+    
+    .action-buttons {
+        flex-wrap: wrap;
+    }
+    
+    .results-section {
+        flex: 0 0 250px;
+    }
+}
+
+/* Loading State */
+.loading {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--spacing-xl);
+    color: rgba(212, 212, 212, 0.5);
+}
+
+.loading::after {
+    content: "...";
+    animation: loading 1.5s infinite;
+}
+
+@keyframes loading {
+    0%, 20% { content: "."; }
+    40% { content: ".."; }
+    60%, 100% { content: "..."; }
+}
+
+/* Hover Effects and Transitions */
+button, select, .test-tab {
+    transition: all var(--transition-fast);
+}
+
+button:focus-visible,
+select:focus-visible {
+    outline: 2px solid var(--vscode-active);
+    outline-offset: 2px;
+}
+
+/* Utility Classes */
+.hidden {
+    display: none !important;
+}
+
+.text-success {
+    color: var(--success-color);
+}
+
+.text-error {
+    color: var(--error-color);
+}
+
+.text-warning {
+    color: var(--warning-color);
+}
+
+.text-muted {
+    color: rgba(212, 212, 212, 0.6);
+}

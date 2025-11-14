@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src {{cspSource}} 'unsafe-inline'; script-src {{cspSource}} 'unsafe-inline';">
+    <title>LeetCode Local</title>
+    <link rel="stylesheet" href="{{styleUri}}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header Section -->
+        <div class="header">
+            <div class="header-left">
+                <h1 class="problem-title" id="problemTitle">Loading...</h1>
+                <span class="difficulty-badge" id="difficultyBadge">Easy</span>
+            </div>
+            <div class="navigation">
+                <button class="nav-btn prev" id="prevBtn" title="Previous Problem">
+                    <span>←</span>
+                </button>
+                <button class="nav-btn list" id="listBtn" title="Problem List">
+                    Problem List
+                </button>
+                <button class="nav-btn next" id="nextBtn" title="Next Problem">
+                    <span>→</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="main-content">
+            <!-- Left Panel: Problem Description -->
+            <div class="left-panel">
+                <div class="description-section">
+                    <div class="description-content" id="descriptionContent">
+                        <p>Select a problem to get started.</p>
+                    </div>
+                    
+                    <div class="examples-section" id="examplesSection">
+                        <!-- Examples will be dynamically inserted here -->
+                    </div>
+                    
+                    <div class="constraints-section" id="constraintsSection">
+                        <!-- Constraints will be dynamically inserted here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Code Editor and Results -->
+            <div class="right-panel">
+                <!-- Code Section -->
+                <div class="code-section">
+                    <div class="language-selector">
+                        <label for="languageSelect">Language:</label>
+                        <select id="languageSelect" class="language-dropdown">
+                            <option value="python">Python</option>
+                            <option value="java">Java</option>
+                            <option value="cpp">C++</option>
+                        </select>
+                    </div>
+                    
+                    <div class="editor-container">
+                        <textarea 
+                            id="codeEditor" 
+                            class="code-editor" 
+                            spellcheck="false"
+                            placeholder="// Write your code here..."
+                        ></textarea>
+                    </div>
+                    
+                    <div class="action-buttons">
+                        <button class="action-btn run-btn" id="runBtn">
+                            <span class="btn-icon">▶</span>
+                            <span class="btn-text">Run Code</span>
+                        </button>
+                        <button class="action-btn submit-btn" id="submitBtn">
+                            <span class="btn-icon">✓</span>
+                            <span class="btn-text">Submit</span>
+                        </button>
+                        <button class="action-btn reset-btn" id="resetBtn">
+                            <span class="btn-icon">↻</span>
+                            <span class="btn-text">Reset</span>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Test Results Section -->
+                <div class="results-section">
+                    <div class="results-header">
+                        <h3>Test Results</h3>
+                    </div>
+                    
+                    <div class="test-tabs" id="testTabs">
+                        <!-- Test case tabs will be dynamically inserted here -->
+                    </div>
+                    
+                    <div class="test-output" id="testOutput">
+                        <div class="output-placeholder">
+                            <p>Run your code to see test results</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="{{scriptUri}}"></script>
+</body>
+</html>
